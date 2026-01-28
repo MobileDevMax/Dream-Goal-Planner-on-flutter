@@ -1,0 +1,148 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(DreamPlannerApp());
+
+class DreamPlannerApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Dream Goal Planner',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: DreamGoalPage(),
+    );
+  }
+}
+
+class DreamGoalPage extends StatefulWidget {
+  @override
+  _DreamGoalPageState createState() => _DreamGoalPageState();
+}
+
+class _DreamGoalPageState extends State<DreamGoalPage> {
+  final _formKey = GlobalKey<FormState>();
+
+  final _totalCostController = TextEditingController();
+  final _currentSavingsController = TextEditingController();
+  final _monthlySavingsController = TextEditingController();
+
+  int? _monthsNeeded;
+
+  void _calculateMonths() {
+    if (_formKey.currentState!.validate()) {
+      final totalCost = double.parse(_totalCostController.text);
+      final currentSavings = double.parse(_currentSavingsController.text);
+      final monthlySavings = double.parse(_monthlySavingsController.text);
+
+      final remainingAmount = totalCost - currentSavings;
+
+      if (remainingAmount <= 0) {
+        setState(() {
+          _monthsNeeded = 0;
+        });
+      } else if (monthlySavings <= 0) {
+        setState(() {
+          _monthsNeeded = null;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Monthly savings must be greater than zero.')),
+        );
+      } else {
+        final months = (remainingAmount / monthlySavings).ceil();
+        setState(() {
+          _monthsNeeded = months;
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _totalCostController.dispose();
+    _currentSavingsController.dispose();
+    _monthlySavingsController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+        appBar: AppBar(
+          title: Text('Dream Goal Planner'),
+        ),
+        body: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Form(
+            key: _formKey,
+            child: ListView(
+              children: [
+                TextFormField(
+                  controller: _totalCostController,
+                  decoration: InputDecoration(
+                      labelText: 'Total Cost of Purchase', hintText: 'e.g., 300000'),
+                  keyboardType: TextInputType.number,
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter the total cost';
+                    }
+                    if (double.tryParse(value) == null || double.parse(value) <= 0) {
+                      return 'Enter a valid positive number';
+                    }
+                    return null;
+                  },
+                ),
+                SizedBox(height: 16),
+                TextFormField(
+                  controller: _currentSavingsController,
+                  decoration: InputDecoration(
+                      labelText: 'Current Savings', hintText: 'e.g., 50000'),
+                  keyboardType: TextInputType.number,
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter your current savings';
+                    }
+                    if (double.tryParse(value) == null || double.parse(value) < 0) {
+                      return 'Enter a valid non-negative number';
+                    }
+                    return null;
+                  },
+                ),
+                SizedBox(height: 16),
+                TextFormField(
+                  controller: _monthlySavingsController,
+                  decoration: InputDecoration(
+                      labelText: 'Monthly Savings', hintText: 'e.g., 2000'),
+                  keyboardType: TextInputType.number,
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter your monthly savings';
+                    }
+                    if (double.tryParse(value) == null || double.parse(value) <= 0) {
+                      return 'Enter a valid positive number';
+                    }
+                    return null;
+                  },
+                ),
+                SizedBox(height: 24),
+                ElevatedButton(
+                  onPressed: _calculateMonths,
+                  child: Text('Calculate Time to Achieve Goal'),
+                ),
+                SizedBox(height: 24),
+                if (_monthsNeeded != null)
+                  _monthsNeeded == 0
+                      ? Text(
+                          'Congratulations! You already have enough savings.',
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        )
+                      : Text(
+                          'Estimated time to reach your goal: $_monthsNeeded months',
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        ),
+              ],
+            ),
+          ),
+        ));
+  }
+}
